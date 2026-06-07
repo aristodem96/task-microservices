@@ -44,6 +44,10 @@ func (h *TaskHandler) create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Title is required", http.StatusBadRequest)
 		return
 	}
+	if input.UserID == 0 {
+		http.Error(w, "UserID is required", http.StatusBadRequest)
+		return
+	}
 
 	exists, err := h.userClient.UserExists(input.UserID)
 	if err != nil {
