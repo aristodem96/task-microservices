@@ -1,0 +1,77 @@
+services:
+  # ── task-service ──────────────────────
+  task-db:
+    image: mysql:8.0
+    restart: always
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: taskdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    ports:
+      - "3306:3306"
+    volumes:
+      - ./task-service/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - taskdbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  task-service:
+    build: ./task-service
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: task-db
+      DB_PORT: 3306
+      DB_USER: appuser
+      DB_PASSWORD: apppass
+      DB_NAME: taskdb
+      USER_SERVICE_URL: http://user-service:8080
+    depends_on:
+      task-db:
+        condition: service_healthy
+
+  # ── user-service ──────────────────────
+  user-db:
+    image: mysql:8.0
+    restart: always
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: userdb
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppass
+    ports:
+      - "3307:3306"
+    volumes:
+      - ./user-service/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - userdbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpass"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  user-service:
+    build: ./user-service
+    restart: always
+    ports:
+      - "8081:8080"
+    environment:
+      DB_HOST: user-db
+      DB_PORT: 3306
+      DB_USER: appuser
+      DB_PASSWORD: apppass
+      DB_NAME: userdb
+    depends_on:
+      user-db:
+        condition: service_healthy
+
+volumes:
+  taskdbdata:
+  userdbdata:
